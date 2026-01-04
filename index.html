@@ -1,0 +1,1982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RCA 1802 Assembler</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      min-height: 100vh;
+      background-color: #0a0a0a;
+      color: #e0e0e0;
+      font-family: 'IBM Plex Mono', 'Consolas', monospace;
+      padding: 20px;
+    }
+    
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid #ff6b00;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+    
+    .title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 28px;
+      color: #ff6b00;
+      text-shadow: 0 0 20px rgba(255, 107, 0, 0.5);
+      margin: 0;
+    }
+    
+    .subtitle {
+      color: #888;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+    
+    .main-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      height: calc(100vh - 180px);
+    }
+    
+    .panel {
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    
+    .panel-header {
+      background: linear-gradient(180deg, #1a1a1a 0%, #111 100%);
+      padding: 10px 15px;
+      border-bottom: 1px solid #333;
+      font-size: 13px;
+      font-weight: 600;
+      color: #ff6b00;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .editor {
+      flex: 1;
+      padding: 0;
+      background: #0a0a0a;
+      display: flex;
+    }
+    
+    .editor textarea {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      border: none;
+      color: #00ff88;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      padding: 15px;
+      resize: none;
+      outline: none;
+    }
+    
+    .output {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px;
+      font-size: 13px;
+    }
+    
+    .output-line {
+      display: grid;
+      grid-template-columns: 50px 100px 1fr;
+      gap: 10px;
+      padding: 2px 0;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    
+    .output-line:hover {
+      background: #1a1a1a;
+    }
+    
+    .addr { color: #ff6b00; }
+    .bytes { color: #00aaff; }
+    .source { color: #888; white-space: pre; }
+    
+    .error-panel {
+      max-height: 120px;
+      overflow-y: auto;
+      padding: 10px 15px;
+      background: #1a0a0a;
+      border-top: 1px solid #ff3333;
+    }
+    
+    .error {
+      color: #ff4444;
+      font-size: 12px;
+      padding: 3px 0;
+    }
+    
+    .error-line {
+      color: #ff8888;
+      margin-right: 10px;
+    }
+    
+    .symbols-panel {
+      padding: 10px 15px;
+      background: #0a0a0a;
+      border-top: 1px solid #333;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    
+    .symbol {
+      display: inline-block;
+      margin: 3px 10px 3px 0;
+      font-size: 12px;
+    }
+    
+    .symbol-name { color: #ffcc00; }
+    .symbol-value { color: #ff6b00; }
+    
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    
+    .btn {
+      background: linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 100%);
+      border: 1px solid #444;
+      color: #e0e0e0;
+      padding: 8px 16px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+    }
+    
+    .btn:hover {
+      background: linear-gradient(180deg, #3a3a3a 0%, #2a2a2a 100%);
+      border-color: #ff6b00;
+      color: #ff6b00;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(180deg, #ff6b00 0%, #cc5500 100%);
+      border-color: #ff6b00;
+      color: #000;
+      font-weight: 600;
+    }
+    
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #ff8833 0%, #ff6b00 100%);
+      color: #000;
+    }
+    
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .filename-input {
+      background: #1a1a1a;
+      border: 1px solid #444;
+      color: #e0e0e0;
+      padding: 7px 10px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      border-radius: 3px;
+      width: 150px;
+      outline: none;
+    }
+    
+    .filename-input:focus {
+      border-color: #ff6b00;
+    }
+    
+    .toolbar-divider {
+      width: 1px;
+      height: 24px;
+      background: #444;
+      margin: 0 5px;
+    }
+    
+    .mode-toggle {
+      display: flex;
+      border: 1px solid #444;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    
+    .mode-btn {
+      background: #1a1a1a;
+      border: none;
+      color: #888;
+      padding: 7px 14px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+    }
+    
+    .mode-btn:first-child {
+      border-right: 1px solid #444;
+    }
+    
+    .mode-btn:hover {
+      background: #2a2a2a;
+      color: #ccc;
+    }
+    
+    .mode-btn.active {
+      background: #ff6b00;
+      color: #000;
+      font-weight: 600;
+    }
+    
+    .assembly {
+      color: #00ff88;
+      white-space: pre;
+    }
+    
+    .disasm-line {
+      grid-template-columns: 50px 80px 1fr;
+    }
+    
+    .status {
+      font-size: 12px;
+      color: #666;
+    }
+    
+    .status-ok { color: #00ff88; }
+    .status-error { color: #ff4444; }
+
+    @media (max-width: 900px) {
+      .main-container {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .panel {
+        min-height: 400px;
+      }
+    }
+
+    /* Modal Styles */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal {
+      background: #1a1a2e;
+      border: 2px solid #e67e22;
+      border-radius: 8px;
+      width: 90%;
+      max-width: 700px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 20px rgba(230, 126, 34, 0.3);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 20px;
+      border-bottom: 1px solid #333;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-family: 'Orbitron', sans-serif;
+      color: #e67e22;
+      font-size: 1.2rem;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: #888;
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+    }
+
+    .modal-close:hover {
+      color: #e67e22;
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .summary-text {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.85rem;
+      color: #00ff88;
+      background: #0d0d1a;
+      padding: 15px;
+      border-radius: 4px;
+      white-space: pre-wrap;
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 15px 20px;
+      border-top: 1px solid #333;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // RCA 1802 Instruction Set Definition
+    const INSTRUCTIONS = {
+      // No operand instructions
+      'IDL':  { opcode: 0x00, type: 'none' },
+      'IRX':  { opcode: 0x60, type: 'none' },
+      'RET':  { opcode: 0x70, type: 'none' },
+      'DIS':  { opcode: 0x71, type: 'none' },
+      'LDXA': { opcode: 0x72, type: 'none' },
+      'STXD': { opcode: 0x73, type: 'none' },
+      'ADC':  { opcode: 0x74, type: 'none' },
+      'SDB':  { opcode: 0x75, type: 'none' },
+      'SHRC': { opcode: 0x76, type: 'none' },
+      'RSHR': { opcode: 0x76, type: 'none' },
+      'SMB':  { opcode: 0x77, type: 'none' },
+      'SAV':  { opcode: 0x78, type: 'none' },
+      'MARK': { opcode: 0x79, type: 'none' },
+      'REQ':  { opcode: 0x7A, type: 'none' },
+      'SEQ':  { opcode: 0x7B, type: 'none' },
+      'SHLC': { opcode: 0x7E, type: 'none' },
+      'RSHL': { opcode: 0x7E, type: 'none' },
+      'NOP':  { opcode: 0xC4, type: 'none' },
+      'LSKP': { opcode: 0xC8, type: 'none' },
+      'NLBR': { opcode: 0xC8, type: 'none' },
+      'SKP':  { opcode: 0x38, type: 'none' },
+      'NBR':  { opcode: 0x38, type: 'none' },
+      'LDX':  { opcode: 0xF0, type: 'none' },
+      'OR':   { opcode: 0xF1, type: 'none' },
+      'AND':  { opcode: 0xF2, type: 'none' },
+      'XOR':  { opcode: 0xF3, type: 'none' },
+      'ADD':  { opcode: 0xF4, type: 'none' },
+      'SD':   { opcode: 0xF5, type: 'none' },
+      'SHR':  { opcode: 0xF6, type: 'none' },
+      'SM':   { opcode: 0xF7, type: 'none' },
+      'SHL':  { opcode: 0xFE, type: 'none' },
+      'LSIE': { opcode: 0xCC, type: 'none' },
+      'LSQ':  { opcode: 0xCD, type: 'none' },
+      'LSZ':  { opcode: 0xCE, type: 'none' },
+      'LSDF': { opcode: 0xCF, type: 'none' },
+      'LSNQ': { opcode: 0xC5, type: 'none' },
+      'LSNZ': { opcode: 0xC6, type: 'none' },
+      'LSNF': { opcode: 0xC7, type: 'none' },
+
+      // Register instructions (0-F in low nibble)
+      'LDN': { opcode: 0x00, type: 'reg', min: 1 },
+      'INC': { opcode: 0x10, type: 'reg' },
+      'DEC': { opcode: 0x20, type: 'reg' },
+      'LDA': { opcode: 0x40, type: 'reg' },
+      'STR': { opcode: 0x50, type: 'reg' },
+      'GLO': { opcode: 0x80, type: 'reg' },
+      'GHI': { opcode: 0x90, type: 'reg' },
+      'PLO': { opcode: 0xA0, type: 'reg' },
+      'PHI': { opcode: 0xB0, type: 'reg' },
+      'SEP': { opcode: 0xD0, type: 'reg' },
+      'SEX': { opcode: 0xE0, type: 'reg' },
+
+      // I/O instructions
+      'OUT': { opcode: 0x60, type: 'io', min: 1, max: 7 },
+      'INP': { opcode: 0x68, type: 'io', min: 1, max: 7 },
+
+      // Short branch instructions (1 byte address)
+      'BR':   { opcode: 0x30, type: 'short_branch' },
+      'BQ':   { opcode: 0x31, type: 'short_branch' },
+      'BZ':   { opcode: 0x32, type: 'short_branch' },
+      'BDF':  { opcode: 0x33, type: 'short_branch' },
+      'BPZ':  { opcode: 0x33, type: 'short_branch' },
+      'BGE':  { opcode: 0x33, type: 'short_branch' },
+      'B1':   { opcode: 0x34, type: 'short_branch' },
+      'B2':   { opcode: 0x35, type: 'short_branch' },
+      'B3':   { opcode: 0x36, type: 'short_branch' },
+      'B4':   { opcode: 0x37, type: 'short_branch' },
+      'BNQ':  { opcode: 0x39, type: 'short_branch' },
+      'BNZ':  { opcode: 0x3A, type: 'short_branch' },
+      'BNF':  { opcode: 0x3B, type: 'short_branch' },
+      'BM':   { opcode: 0x3B, type: 'short_branch' },
+      'BL':   { opcode: 0x3B, type: 'short_branch' },
+      'BN1':  { opcode: 0x3C, type: 'short_branch' },
+      'BN2':  { opcode: 0x3D, type: 'short_branch' },
+      'BN3':  { opcode: 0x3E, type: 'short_branch' },
+      'BN4':  { opcode: 0x3F, type: 'short_branch' },
+
+      // Long branch instructions (2 byte address)
+      'LBR':  { opcode: 0xC0, type: 'long_branch' },
+      'LBQ':  { opcode: 0xC1, type: 'long_branch' },
+      'LBZ':  { opcode: 0xC2, type: 'long_branch' },
+      'LBDF': { opcode: 0xC3, type: 'long_branch' },
+      'LBNQ': { opcode: 0xC9, type: 'long_branch' },
+      'LBNZ': { opcode: 0xCA, type: 'long_branch' },
+      'LBNF': { opcode: 0xCB, type: 'long_branch' },
+
+      // Immediate instructions (1 byte operand)
+      'LDI':  { opcode: 0xF8, type: 'imm' },
+      'ORI':  { opcode: 0xF9, type: 'imm' },
+      'ANI':  { opcode: 0xFA, type: 'imm' },
+      'XRI':  { opcode: 0xFB, type: 'imm' },
+      'ADI':  { opcode: 0xFC, type: 'imm' },
+      'SDI':  { opcode: 0xFD, type: 'imm' },
+      'SMI':  { opcode: 0xFF, type: 'imm' },
+      'ADCI': { opcode: 0x7C, type: 'imm' },
+      'SDBI': { opcode: 0x7D, type: 'imm' },
+      'SMBI': { opcode: 0x7F, type: 'imm' },
+    };
+
+    // Disassembler lookup table - maps opcodes to mnemonics
+    const DISASM_TABLE = {
+      0x00: { mnemonic: 'IDL', type: 'none' },
+      0x01: { mnemonic: 'LDN', type: 'reg', reg: 1 },
+      0x02: { mnemonic: 'LDN', type: 'reg', reg: 2 },
+      0x03: { mnemonic: 'LDN', type: 'reg', reg: 3 },
+      0x04: { mnemonic: 'LDN', type: 'reg', reg: 4 },
+      0x05: { mnemonic: 'LDN', type: 'reg', reg: 5 },
+      0x06: { mnemonic: 'LDN', type: 'reg', reg: 6 },
+      0x07: { mnemonic: 'LDN', type: 'reg', reg: 7 },
+      0x08: { mnemonic: 'LDN', type: 'reg', reg: 8 },
+      0x09: { mnemonic: 'LDN', type: 'reg', reg: 9 },
+      0x0A: { mnemonic: 'LDN', type: 'reg', reg: 0xA },
+      0x0B: { mnemonic: 'LDN', type: 'reg', reg: 0xB },
+      0x0C: { mnemonic: 'LDN', type: 'reg', reg: 0xC },
+      0x0D: { mnemonic: 'LDN', type: 'reg', reg: 0xD },
+      0x0E: { mnemonic: 'LDN', type: 'reg', reg: 0xE },
+      0x0F: { mnemonic: 'LDN', type: 'reg', reg: 0xF },
+      0x10: { mnemonic: 'INC', type: 'reg', reg: 0 },
+      0x11: { mnemonic: 'INC', type: 'reg', reg: 1 },
+      0x12: { mnemonic: 'INC', type: 'reg', reg: 2 },
+      0x13: { mnemonic: 'INC', type: 'reg', reg: 3 },
+      0x14: { mnemonic: 'INC', type: 'reg', reg: 4 },
+      0x15: { mnemonic: 'INC', type: 'reg', reg: 5 },
+      0x16: { mnemonic: 'INC', type: 'reg', reg: 6 },
+      0x17: { mnemonic: 'INC', type: 'reg', reg: 7 },
+      0x18: { mnemonic: 'INC', type: 'reg', reg: 8 },
+      0x19: { mnemonic: 'INC', type: 'reg', reg: 9 },
+      0x1A: { mnemonic: 'INC', type: 'reg', reg: 0xA },
+      0x1B: { mnemonic: 'INC', type: 'reg', reg: 0xB },
+      0x1C: { mnemonic: 'INC', type: 'reg', reg: 0xC },
+      0x1D: { mnemonic: 'INC', type: 'reg', reg: 0xD },
+      0x1E: { mnemonic: 'INC', type: 'reg', reg: 0xE },
+      0x1F: { mnemonic: 'INC', type: 'reg', reg: 0xF },
+      0x20: { mnemonic: 'DEC', type: 'reg', reg: 0 },
+      0x21: { mnemonic: 'DEC', type: 'reg', reg: 1 },
+      0x22: { mnemonic: 'DEC', type: 'reg', reg: 2 },
+      0x23: { mnemonic: 'DEC', type: 'reg', reg: 3 },
+      0x24: { mnemonic: 'DEC', type: 'reg', reg: 4 },
+      0x25: { mnemonic: 'DEC', type: 'reg', reg: 5 },
+      0x26: { mnemonic: 'DEC', type: 'reg', reg: 6 },
+      0x27: { mnemonic: 'DEC', type: 'reg', reg: 7 },
+      0x28: { mnemonic: 'DEC', type: 'reg', reg: 8 },
+      0x29: { mnemonic: 'DEC', type: 'reg', reg: 9 },
+      0x2A: { mnemonic: 'DEC', type: 'reg', reg: 0xA },
+      0x2B: { mnemonic: 'DEC', type: 'reg', reg: 0xB },
+      0x2C: { mnemonic: 'DEC', type: 'reg', reg: 0xC },
+      0x2D: { mnemonic: 'DEC', type: 'reg', reg: 0xD },
+      0x2E: { mnemonic: 'DEC', type: 'reg', reg: 0xE },
+      0x2F: { mnemonic: 'DEC', type: 'reg', reg: 0xF },
+      0x30: { mnemonic: 'BR', type: 'short_branch' },
+      0x31: { mnemonic: 'BQ', type: 'short_branch' },
+      0x32: { mnemonic: 'BZ', type: 'short_branch' },
+      0x33: { mnemonic: 'BDF', type: 'short_branch' },
+      0x34: { mnemonic: 'B1', type: 'short_branch' },
+      0x35: { mnemonic: 'B2', type: 'short_branch' },
+      0x36: { mnemonic: 'B3', type: 'short_branch' },
+      0x37: { mnemonic: 'B4', type: 'short_branch' },
+      0x38: { mnemonic: 'SKP', type: 'none' },
+      0x39: { mnemonic: 'BNQ', type: 'short_branch' },
+      0x3A: { mnemonic: 'BNZ', type: 'short_branch' },
+      0x3B: { mnemonic: 'BNF', type: 'short_branch' },
+      0x3C: { mnemonic: 'BN1', type: 'short_branch' },
+      0x3D: { mnemonic: 'BN2', type: 'short_branch' },
+      0x3E: { mnemonic: 'BN3', type: 'short_branch' },
+      0x3F: { mnemonic: 'BN4', type: 'short_branch' },
+      0x40: { mnemonic: 'LDA', type: 'reg', reg: 0 },
+      0x41: { mnemonic: 'LDA', type: 'reg', reg: 1 },
+      0x42: { mnemonic: 'LDA', type: 'reg', reg: 2 },
+      0x43: { mnemonic: 'LDA', type: 'reg', reg: 3 },
+      0x44: { mnemonic: 'LDA', type: 'reg', reg: 4 },
+      0x45: { mnemonic: 'LDA', type: 'reg', reg: 5 },
+      0x46: { mnemonic: 'LDA', type: 'reg', reg: 6 },
+      0x47: { mnemonic: 'LDA', type: 'reg', reg: 7 },
+      0x48: { mnemonic: 'LDA', type: 'reg', reg: 8 },
+      0x49: { mnemonic: 'LDA', type: 'reg', reg: 9 },
+      0x4A: { mnemonic: 'LDA', type: 'reg', reg: 0xA },
+      0x4B: { mnemonic: 'LDA', type: 'reg', reg: 0xB },
+      0x4C: { mnemonic: 'LDA', type: 'reg', reg: 0xC },
+      0x4D: { mnemonic: 'LDA', type: 'reg', reg: 0xD },
+      0x4E: { mnemonic: 'LDA', type: 'reg', reg: 0xE },
+      0x4F: { mnemonic: 'LDA', type: 'reg', reg: 0xF },
+      0x50: { mnemonic: 'STR', type: 'reg', reg: 0 },
+      0x51: { mnemonic: 'STR', type: 'reg', reg: 1 },
+      0x52: { mnemonic: 'STR', type: 'reg', reg: 2 },
+      0x53: { mnemonic: 'STR', type: 'reg', reg: 3 },
+      0x54: { mnemonic: 'STR', type: 'reg', reg: 4 },
+      0x55: { mnemonic: 'STR', type: 'reg', reg: 5 },
+      0x56: { mnemonic: 'STR', type: 'reg', reg: 6 },
+      0x57: { mnemonic: 'STR', type: 'reg', reg: 7 },
+      0x58: { mnemonic: 'STR', type: 'reg', reg: 8 },
+      0x59: { mnemonic: 'STR', type: 'reg', reg: 9 },
+      0x5A: { mnemonic: 'STR', type: 'reg', reg: 0xA },
+      0x5B: { mnemonic: 'STR', type: 'reg', reg: 0xB },
+      0x5C: { mnemonic: 'STR', type: 'reg', reg: 0xC },
+      0x5D: { mnemonic: 'STR', type: 'reg', reg: 0xD },
+      0x5E: { mnemonic: 'STR', type: 'reg', reg: 0xE },
+      0x5F: { mnemonic: 'STR', type: 'reg', reg: 0xF },
+      0x60: { mnemonic: 'IRX', type: 'none' },
+      0x61: { mnemonic: 'OUT', type: 'io', port: 1 },
+      0x62: { mnemonic: 'OUT', type: 'io', port: 2 },
+      0x63: { mnemonic: 'OUT', type: 'io', port: 3 },
+      0x64: { mnemonic: 'OUT', type: 'io', port: 4 },
+      0x65: { mnemonic: 'OUT', type: 'io', port: 5 },
+      0x66: { mnemonic: 'OUT', type: 'io', port: 6 },
+      0x67: { mnemonic: 'OUT', type: 'io', port: 7 },
+      0x68: { mnemonic: 'DB', type: 'data' },
+      0x69: { mnemonic: 'INP', type: 'io', port: 1 },
+      0x6A: { mnemonic: 'INP', type: 'io', port: 2 },
+      0x6B: { mnemonic: 'INP', type: 'io', port: 3 },
+      0x6C: { mnemonic: 'INP', type: 'io', port: 4 },
+      0x6D: { mnemonic: 'INP', type: 'io', port: 5 },
+      0x6E: { mnemonic: 'INP', type: 'io', port: 6 },
+      0x6F: { mnemonic: 'INP', type: 'io', port: 7 },
+      0x70: { mnemonic: 'RET', type: 'none' },
+      0x71: { mnemonic: 'DIS', type: 'none' },
+      0x72: { mnemonic: 'LDXA', type: 'none' },
+      0x73: { mnemonic: 'STXD', type: 'none' },
+      0x74: { mnemonic: 'ADC', type: 'none' },
+      0x75: { mnemonic: 'SDB', type: 'none' },
+      0x76: { mnemonic: 'SHRC', type: 'none' },
+      0x77: { mnemonic: 'SMB', type: 'none' },
+      0x78: { mnemonic: 'SAV', type: 'none' },
+      0x79: { mnemonic: 'MARK', type: 'none' },
+      0x7A: { mnemonic: 'REQ', type: 'none' },
+      0x7B: { mnemonic: 'SEQ', type: 'none' },
+      0x7C: { mnemonic: 'ADCI', type: 'imm' },
+      0x7D: { mnemonic: 'SDBI', type: 'imm' },
+      0x7E: { mnemonic: 'SHLC', type: 'none' },
+      0x7F: { mnemonic: 'SMBI', type: 'imm' },
+      0x80: { mnemonic: 'GLO', type: 'reg', reg: 0 },
+      0x81: { mnemonic: 'GLO', type: 'reg', reg: 1 },
+      0x82: { mnemonic: 'GLO', type: 'reg', reg: 2 },
+      0x83: { mnemonic: 'GLO', type: 'reg', reg: 3 },
+      0x84: { mnemonic: 'GLO', type: 'reg', reg: 4 },
+      0x85: { mnemonic: 'GLO', type: 'reg', reg: 5 },
+      0x86: { mnemonic: 'GLO', type: 'reg', reg: 6 },
+      0x87: { mnemonic: 'GLO', type: 'reg', reg: 7 },
+      0x88: { mnemonic: 'GLO', type: 'reg', reg: 8 },
+      0x89: { mnemonic: 'GLO', type: 'reg', reg: 9 },
+      0x8A: { mnemonic: 'GLO', type: 'reg', reg: 0xA },
+      0x8B: { mnemonic: 'GLO', type: 'reg', reg: 0xB },
+      0x8C: { mnemonic: 'GLO', type: 'reg', reg: 0xC },
+      0x8D: { mnemonic: 'GLO', type: 'reg', reg: 0xD },
+      0x8E: { mnemonic: 'GLO', type: 'reg', reg: 0xE },
+      0x8F: { mnemonic: 'GLO', type: 'reg', reg: 0xF },
+      0x90: { mnemonic: 'GHI', type: 'reg', reg: 0 },
+      0x91: { mnemonic: 'GHI', type: 'reg', reg: 1 },
+      0x92: { mnemonic: 'GHI', type: 'reg', reg: 2 },
+      0x93: { mnemonic: 'GHI', type: 'reg', reg: 3 },
+      0x94: { mnemonic: 'GHI', type: 'reg', reg: 4 },
+      0x95: { mnemonic: 'GHI', type: 'reg', reg: 5 },
+      0x96: { mnemonic: 'GHI', type: 'reg', reg: 6 },
+      0x97: { mnemonic: 'GHI', type: 'reg', reg: 7 },
+      0x98: { mnemonic: 'GHI', type: 'reg', reg: 8 },
+      0x99: { mnemonic: 'GHI', type: 'reg', reg: 9 },
+      0x9A: { mnemonic: 'GHI', type: 'reg', reg: 0xA },
+      0x9B: { mnemonic: 'GHI', type: 'reg', reg: 0xB },
+      0x9C: { mnemonic: 'GHI', type: 'reg', reg: 0xC },
+      0x9D: { mnemonic: 'GHI', type: 'reg', reg: 0xD },
+      0x9E: { mnemonic: 'GHI', type: 'reg', reg: 0xE },
+      0x9F: { mnemonic: 'GHI', type: 'reg', reg: 0xF },
+      0xA0: { mnemonic: 'PLO', type: 'reg', reg: 0 },
+      0xA1: { mnemonic: 'PLO', type: 'reg', reg: 1 },
+      0xA2: { mnemonic: 'PLO', type: 'reg', reg: 2 },
+      0xA3: { mnemonic: 'PLO', type: 'reg', reg: 3 },
+      0xA4: { mnemonic: 'PLO', type: 'reg', reg: 4 },
+      0xA5: { mnemonic: 'PLO', type: 'reg', reg: 5 },
+      0xA6: { mnemonic: 'PLO', type: 'reg', reg: 6 },
+      0xA7: { mnemonic: 'PLO', type: 'reg', reg: 7 },
+      0xA8: { mnemonic: 'PLO', type: 'reg', reg: 8 },
+      0xA9: { mnemonic: 'PLO', type: 'reg', reg: 9 },
+      0xAA: { mnemonic: 'PLO', type: 'reg', reg: 0xA },
+      0xAB: { mnemonic: 'PLO', type: 'reg', reg: 0xB },
+      0xAC: { mnemonic: 'PLO', type: 'reg', reg: 0xC },
+      0xAD: { mnemonic: 'PLO', type: 'reg', reg: 0xD },
+      0xAE: { mnemonic: 'PLO', type: 'reg', reg: 0xE },
+      0xAF: { mnemonic: 'PLO', type: 'reg', reg: 0xF },
+      0xB0: { mnemonic: 'PHI', type: 'reg', reg: 0 },
+      0xB1: { mnemonic: 'PHI', type: 'reg', reg: 1 },
+      0xB2: { mnemonic: 'PHI', type: 'reg', reg: 2 },
+      0xB3: { mnemonic: 'PHI', type: 'reg', reg: 3 },
+      0xB4: { mnemonic: 'PHI', type: 'reg', reg: 4 },
+      0xB5: { mnemonic: 'PHI', type: 'reg', reg: 5 },
+      0xB6: { mnemonic: 'PHI', type: 'reg', reg: 6 },
+      0xB7: { mnemonic: 'PHI', type: 'reg', reg: 7 },
+      0xB8: { mnemonic: 'PHI', type: 'reg', reg: 8 },
+      0xB9: { mnemonic: 'PHI', type: 'reg', reg: 9 },
+      0xBA: { mnemonic: 'PHI', type: 'reg', reg: 0xA },
+      0xBB: { mnemonic: 'PHI', type: 'reg', reg: 0xB },
+      0xBC: { mnemonic: 'PHI', type: 'reg', reg: 0xC },
+      0xBD: { mnemonic: 'PHI', type: 'reg', reg: 0xD },
+      0xBE: { mnemonic: 'PHI', type: 'reg', reg: 0xE },
+      0xBF: { mnemonic: 'PHI', type: 'reg', reg: 0xF },
+      0xC0: { mnemonic: 'LBR', type: 'long_branch' },
+      0xC1: { mnemonic: 'LBQ', type: 'long_branch' },
+      0xC2: { mnemonic: 'LBZ', type: 'long_branch' },
+      0xC3: { mnemonic: 'LBDF', type: 'long_branch' },
+      0xC4: { mnemonic: 'NOP', type: 'none' },
+      0xC5: { mnemonic: 'LSNQ', type: 'none' },
+      0xC6: { mnemonic: 'LSNZ', type: 'none' },
+      0xC7: { mnemonic: 'LSNF', type: 'none' },
+      0xC8: { mnemonic: 'LSKP', type: 'none' },
+      0xC9: { mnemonic: 'LBNQ', type: 'long_branch' },
+      0xCA: { mnemonic: 'LBNZ', type: 'long_branch' },
+      0xCB: { mnemonic: 'LBNF', type: 'long_branch' },
+      0xCC: { mnemonic: 'LSIE', type: 'none' },
+      0xCD: { mnemonic: 'LSQ', type: 'none' },
+      0xCE: { mnemonic: 'LSZ', type: 'none' },
+      0xCF: { mnemonic: 'LSDF', type: 'none' },
+      0xD0: { mnemonic: 'SEP', type: 'reg', reg: 0 },
+      0xD1: { mnemonic: 'SEP', type: 'reg', reg: 1 },
+      0xD2: { mnemonic: 'SEP', type: 'reg', reg: 2 },
+      0xD3: { mnemonic: 'SEP', type: 'reg', reg: 3 },
+      0xD4: { mnemonic: 'SEP', type: 'reg', reg: 4 },
+      0xD5: { mnemonic: 'SEP', type: 'reg', reg: 5 },
+      0xD6: { mnemonic: 'SEP', type: 'reg', reg: 6 },
+      0xD7: { mnemonic: 'SEP', type: 'reg', reg: 7 },
+      0xD8: { mnemonic: 'SEP', type: 'reg', reg: 8 },
+      0xD9: { mnemonic: 'SEP', type: 'reg', reg: 9 },
+      0xDA: { mnemonic: 'SEP', type: 'reg', reg: 0xA },
+      0xDB: { mnemonic: 'SEP', type: 'reg', reg: 0xB },
+      0xDC: { mnemonic: 'SEP', type: 'reg', reg: 0xC },
+      0xDD: { mnemonic: 'SEP', type: 'reg', reg: 0xD },
+      0xDE: { mnemonic: 'SEP', type: 'reg', reg: 0xE },
+      0xDF: { mnemonic: 'SEP', type: 'reg', reg: 0xF },
+      0xE0: { mnemonic: 'SEX', type: 'reg', reg: 0 },
+      0xE1: { mnemonic: 'SEX', type: 'reg', reg: 1 },
+      0xE2: { mnemonic: 'SEX', type: 'reg', reg: 2 },
+      0xE3: { mnemonic: 'SEX', type: 'reg', reg: 3 },
+      0xE4: { mnemonic: 'SEX', type: 'reg', reg: 4 },
+      0xE5: { mnemonic: 'SEX', type: 'reg', reg: 5 },
+      0xE6: { mnemonic: 'SEX', type: 'reg', reg: 6 },
+      0xE7: { mnemonic: 'SEX', type: 'reg', reg: 7 },
+      0xE8: { mnemonic: 'SEX', type: 'reg', reg: 8 },
+      0xE9: { mnemonic: 'SEX', type: 'reg', reg: 9 },
+      0xEA: { mnemonic: 'SEX', type: 'reg', reg: 0xA },
+      0xEB: { mnemonic: 'SEX', type: 'reg', reg: 0xB },
+      0xEC: { mnemonic: 'SEX', type: 'reg', reg: 0xC },
+      0xED: { mnemonic: 'SEX', type: 'reg', reg: 0xD },
+      0xEE: { mnemonic: 'SEX', type: 'reg', reg: 0xE },
+      0xEF: { mnemonic: 'SEX', type: 'reg', reg: 0xF },
+      0xF0: { mnemonic: 'LDX', type: 'none' },
+      0xF1: { mnemonic: 'OR', type: 'none' },
+      0xF2: { mnemonic: 'AND', type: 'none' },
+      0xF3: { mnemonic: 'XOR', type: 'none' },
+      0xF4: { mnemonic: 'ADD', type: 'none' },
+      0xF5: { mnemonic: 'SD', type: 'none' },
+      0xF6: { mnemonic: 'SHR', type: 'none' },
+      0xF7: { mnemonic: 'SM', type: 'none' },
+      0xF8: { mnemonic: 'LDI', type: 'imm' },
+      0xF9: { mnemonic: 'ORI', type: 'imm' },
+      0xFA: { mnemonic: 'ANI', type: 'imm' },
+      0xFB: { mnemonic: 'XRI', type: 'imm' },
+      0xFC: { mnemonic: 'ADI', type: 'imm' },
+      0xFD: { mnemonic: 'SDI', type: 'imm' },
+      0xFE: { mnemonic: 'SHL', type: 'none' },
+      0xFF: { mnemonic: 'SMI', type: 'imm' },
+    };
+
+    function RCA1802Assembler() {
+      const [sourceCode, setSourceCode] = useState(
+`; RCA 1802 Sample Program
+; Simple counter loop
+
+        ORG  0000
+
+START:  LDI  00       ; Load 0 into D
+        PLO  R1       ; Store in R1.0
+
+LOOP:   GLO  R1       ; Get counter
+        ADI  01       ; Add 1
+        PLO  R1       ; Store back
+        BNZ  LOOP     ; Loop if not zero
+
+        IDL           ; Halt
+
+        END
+`);
+      const [assembled, setAssembled] = useState({ lines: [], errors: [], symbols: {} });
+      const [fileName, setFileName] = useState('program.asm');
+      const [mode, setMode] = useState('assembler'); // 'assembler' or 'disassembler'
+      const [machineCode, setMachineCode] = useState(
+`; Enter machine code with addresses
+; Format: ADDR: BYTE BYTE BYTE ; optional comment
+; Example:
+0000: F8 00 A1      ; LDI 00, PLO R1
+0003: 81 FC 01 A1   ; GLO R1, ADI 01, PLO R1
+0007: 3A 03         ; BNZ 0003
+0009: 00            ; IDL
+`);
+      const [disassembled, setDisassembled] = useState({ lines: [], errors: [] });
+      const [showSummary, setShowSummary] = useState(false);
+      const [summary, setSummary] = useState('');
+      const fileInputRef = React.useRef(null);
+      const startAddress = 0;
+
+      // Disassemble machine code
+      const disassemble = () => {
+        const lines = machineCode.split('\n');
+        const output = [];
+        const errors = [];
+
+        for (let lineNum = 0; lineNum < lines.length; lineNum++) {
+          const line = lines[lineNum];
+          const originalLine = line;
+          
+          // Skip empty lines and comment-only lines
+          const trimmed = line.trim();
+          if (!trimmed || trimmed.startsWith(';')) {
+            output.push({ lineNum: lineNum + 1, address: null, bytes: [], assembly: '', source: originalLine, comment: trimmed.startsWith(';') ? trimmed : '' });
+            continue;
+          }
+
+          // Extract comment if present
+          let comment = '';
+          let codePart = line;
+          const commentIdx = line.indexOf(';');
+          if (commentIdx !== -1) {
+            comment = line.substring(commentIdx);
+            codePart = line.substring(0, commentIdx);
+          }
+
+          // Parse address: bytes format
+          const match = codePart.match(/^\s*([0-9A-Fa-f]{1,4})\s*:\s*(.*)$/);
+          if (!match) {
+            const justBytes = codePart.trim().split(/\s+/).filter(b => /^[0-9A-Fa-f]{1,2}$/.test(b));
+            if (justBytes.length === 0) {
+              errors.push({ line: lineNum + 1, message: `Invalid format: ${codePart.trim()}` });
+              continue;
+            }
+          }
+
+          let address = null;
+          let bytesStr = '';
+          
+          if (match) {
+            address = parseInt(match[1], 16);
+            bytesStr = match[2].trim();
+          } else {
+            bytesStr = codePart.trim();
+          }
+
+          // Parse the bytes
+          const byteTokens = bytesStr.split(/\s+/).filter(b => b.length > 0);
+          const bytes = [];
+          for (const token of byteTokens) {
+            if (/^[0-9A-Fa-f]{1,2}$/.test(token)) {
+              bytes.push(parseInt(token, 16));
+            }
+          }
+
+          if (bytes.length === 0) {
+            output.push({ lineNum: lineNum + 1, address, bytes: [], assembly: '', source: originalLine, comment });
+            continue;
+          }
+
+          // Disassemble the bytes - each instruction gets its own output line
+          let i = 0;
+          let currentAddr = address;
+
+          while (i < bytes.length) {
+            const opcode = bytes[i];
+            const instr = DISASM_TABLE[opcode];
+            const instrStartAddr = currentAddr;
+            const instrBytes = [];
+
+            if (!instr) {
+              instrBytes.push(opcode);
+              output.push({
+                lineNum: lineNum + 1,
+                address: instrStartAddr,
+                bytes: instrBytes,
+                assembly: `DB    $${opcode.toString(16).toUpperCase().padStart(2, '0')}`,
+                source: '',
+                comment: ''
+              });
+              i++;
+              if (currentAddr !== null) currentAddr++;
+              continue;
+            }
+
+            let asm = '';
+            switch (instr.type) {
+              case 'data':
+                instrBytes.push(opcode);
+                asm = `DB    $${opcode.toString(16).toUpperCase().padStart(2, '0')}`;
+                i++;
+                if (currentAddr !== null) currentAddr++;
+                break;
+
+              case 'none':
+                instrBytes.push(opcode);
+                asm = instr.mnemonic;
+                i++;
+                if (currentAddr !== null) currentAddr++;
+                break;
+
+              case 'reg':
+                instrBytes.push(opcode);
+                asm = `${instr.mnemonic}  R${instr.reg.toString(16).toUpperCase()}`;
+                i++;
+                if (currentAddr !== null) currentAddr++;
+                break;
+
+              case 'io':
+                instrBytes.push(opcode);
+                asm = `${instr.mnemonic}  ${instr.port}`;
+                i++;
+                if (currentAddr !== null) currentAddr++;
+                break;
+
+              case 'imm':
+                instrBytes.push(opcode);
+                if (i + 1 < bytes.length) {
+                  const val = bytes[i + 1];
+                  instrBytes.push(val);
+                  asm = `${instr.mnemonic}  $${val.toString(16).toUpperCase().padStart(2, '0')}`;
+                  i += 2;
+                  if (currentAddr !== null) currentAddr += 2;
+                } else {
+                  asm = `${instr.mnemonic}  ??`;
+                  errors.push({ line: lineNum + 1, message: `Missing operand byte for ${instr.mnemonic}` });
+                  i++;
+                  if (currentAddr !== null) currentAddr++;
+                }
+                break;
+
+              case 'short_branch':
+                instrBytes.push(opcode);
+                if (i + 1 < bytes.length) {
+                  const target = bytes[i + 1];
+                  instrBytes.push(target);
+                  if (instrStartAddr !== null) {
+                    const page = instrStartAddr & 0xFF00;
+                    const fullTarget = page | target;
+                    asm = `${instr.mnemonic}   $${fullTarget.toString(16).toUpperCase().padStart(4, '0')}`;
+                  } else {
+                    asm = `${instr.mnemonic}   $${target.toString(16).toUpperCase().padStart(2, '0')}`;
+                  }
+                  i += 2;
+                  if (currentAddr !== null) currentAddr += 2;
+                } else {
+                  asm = `${instr.mnemonic}   ??`;
+                  errors.push({ line: lineNum + 1, message: `Missing operand byte for ${instr.mnemonic}` });
+                  i++;
+                  if (currentAddr !== null) currentAddr++;
+                }
+                break;
+
+              case 'long_branch':
+                instrBytes.push(opcode);
+                if (i + 2 < bytes.length) {
+                  const high = bytes[i + 1];
+                  const low = bytes[i + 2];
+                  instrBytes.push(high, low);
+                  const target = (high << 8) | low;
+                  asm = `${instr.mnemonic}  $${target.toString(16).toUpperCase().padStart(4, '0')}`;
+                  i += 3;
+                  if (currentAddr !== null) currentAddr += 3;
+                } else {
+                  asm = `${instr.mnemonic}  ????`;
+                  errors.push({ line: lineNum + 1, message: `Missing operand bytes for ${instr.mnemonic}` });
+                  i = bytes.length;
+                }
+                break;
+
+              default:
+                instrBytes.push(opcode);
+                asm = `DB    $${opcode.toString(16).toUpperCase().padStart(2, '0')}`;
+                i++;
+                if (currentAddr !== null) currentAddr++;
+            }
+
+            output.push({
+              lineNum: lineNum + 1,
+              address: instrStartAddr,
+              bytes: instrBytes,
+              assembly: asm,
+              source: '',
+              comment: ''
+            });
+          }
+        }
+
+        setDisassembled({ lines: output, errors });
+      };
+
+      // Export disassembly to file
+      const exportDisassembly = () => {
+        let output = '; RCA 1802 Disassembly Listing\n';
+        output += '; Generated by RCA 1802 Assembler/Disassembler\n\n';
+
+        const firstAddr = disassembled.lines.find(l => l.address !== null)?.address || 0;
+        output += '        ORG  $' + firstAddr.toString(16).toUpperCase().padStart(4, '0') + '\n\n';
+
+        for (const line of disassembled.lines) {
+          if (line.assembly) {
+            const addrComment = line.address !== null 
+              ? '; $' + line.address.toString(16).toUpperCase().padStart(4, '0') + ': ' + line.bytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ')
+              : '';
+            output += `        ${line.assembly.padEnd(16)} ${addrComment}\n`;
+          } else if (line.comment) {
+            output += line.comment + '\n';
+          }
+        }
+
+        output += '\n        END\n';
+
+        const blob = new Blob([output], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = fileName.replace(/\.[^.]+$/, '') + '_disasm.asm';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 100);
+      };
+
+      // Analyze and summarize the program
+      const summarizeProgram = () => {
+        const lines = mode === 'assembler' ? assembled.lines : disassembled.lines;
+        const symbols = mode === 'assembler' ? assembled.symbols : {};
+        
+        // Analysis data
+        const analysis = {
+          totalBytes: 0,
+          startAddr: null,
+          endAddr: null,
+          labels: [],
+          subroutines: [],
+          loops: [],
+          registersUsed: new Set(),
+          ioOperations: { inputs: [], outputs: [] },
+          branches: { conditional: 0, unconditional: 0, longBranches: 0, shortBranches: 0 },
+          memoryAccess: { loads: 0, stores: 0 },
+          arithmetic: { add: 0, subtract: 0, logic: 0, shift: 0 },
+          interrupts: { enabled: false, disabled: false, returns: 0 },
+          dataBytes: 0,
+          instructionCount: 0,
+          hasIdle: false,
+          callTargets: [],
+        };
+
+        // Collect labels
+        if (mode === 'assembler') {
+          analysis.labels = Object.keys(symbols);
+        }
+
+        // Analyze each line
+        for (const line of lines) {
+          if (line.bytes && line.bytes.length > 0) {
+            analysis.totalBytes += line.bytes.length;
+            
+            if (analysis.startAddr === null && line.address !== null) {
+              analysis.startAddr = line.address;
+            }
+            if (line.address !== null) {
+              analysis.endAddr = line.address + line.bytes.length - 1;
+            }
+          }
+
+          // Get the assembly mnemonic
+          let mnemonic = '';
+          let operand = '';
+          
+          if (mode === 'assembler' && line.source) {
+            const code = line.source.split(';')[0].trim();
+            const labelMatch = code.match(/^[A-Z_][A-Z0-9_]*\s*:/i);
+            const instrPart = labelMatch ? code.substring(labelMatch[0].length).trim() : code;
+            const parts = instrPart.split(/\s+/);
+            mnemonic = (parts[0] || '').toUpperCase();
+            operand = parts.slice(1).join(' ').toUpperCase();
+          } else if (mode === 'disassembler' && line.assembly) {
+            const parts = line.assembly.trim().split(/\s+/);
+            mnemonic = (parts[0] || '').toUpperCase();
+            operand = parts.slice(1).join(' ').toUpperCase();
+          }
+
+          if (!mnemonic || mnemonic === 'DB' || mnemonic === 'DW' || mnemonic === 'ORG' || mnemonic === 'END' || mnemonic === 'EQU') {
+            if (mnemonic === 'DB' || mnemonic === 'DW') {
+              analysis.dataBytes += line.bytes ? line.bytes.length : 0;
+            }
+            continue;
+          }
+
+          analysis.instructionCount++;
+
+          // Extract register usage
+          const regMatch = operand.match(/R([0-9A-F])/i);
+          if (regMatch) {
+            analysis.registersUsed.add(parseInt(regMatch[1], 16));
+          }
+
+          // Categorize instructions
+          switch (mnemonic) {
+            // Idle
+            case 'IDL':
+              analysis.hasIdle = true;
+              break;
+
+            // I/O
+            case 'OUT':
+              const outPort = parseInt(operand) || 0;
+              analysis.ioOperations.outputs.push(outPort);
+              break;
+            case 'INP':
+              const inPort = parseInt(operand) || 0;
+              analysis.ioOperations.inputs.push(inPort);
+              break;
+
+            // Branches
+            case 'BR': case 'BQ': case 'BZ': case 'BDF': case 'BPZ': case 'BGE':
+            case 'B1': case 'B2': case 'B3': case 'B4':
+            case 'BNQ': case 'BNZ': case 'BNF': case 'BM': case 'BL':
+            case 'BN1': case 'BN2': case 'BN3': case 'BN4':
+              analysis.branches.shortBranches++;
+              if (mnemonic === 'BR') {
+                analysis.branches.unconditional++;
+              } else {
+                analysis.branches.conditional++;
+              }
+              // Check for backward branch (potential loop)
+              if (line.address !== null) {
+                const targetMatch = operand.match(/\$?([0-9A-F]{2,4})/i);
+                if (targetMatch) {
+                  const target = parseInt(targetMatch[1], 16);
+                  if (target < line.address) {
+                    analysis.loops.push({ from: line.address, to: target, type: mnemonic });
+                  }
+                }
+              }
+              break;
+
+            case 'LBR': case 'LBQ': case 'LBZ': case 'LBDF':
+            case 'LBNQ': case 'LBNZ': case 'LBNF':
+              analysis.branches.longBranches++;
+              if (mnemonic === 'LBR') {
+                analysis.branches.unconditional++;
+              } else {
+                analysis.branches.conditional++;
+              }
+              break;
+
+            case 'SKP': case 'NBR': case 'LSKP': case 'NLBR':
+            case 'LSQ': case 'LSZ': case 'LSDF': case 'LSIE':
+            case 'LSNQ': case 'LSNZ': case 'LSNF':
+              analysis.branches.conditional++;
+              break;
+
+            // Subroutine calls (SEP is often used for calls)
+            case 'SEP':
+              // SEP Rn - could be subroutine call
+              break;
+
+            // Memory access
+            case 'LDN': case 'LDA': case 'LDX': case 'LDXA': case 'LDI':
+              analysis.memoryAccess.loads++;
+              break;
+            case 'STR': case 'STXD':
+              analysis.memoryAccess.stores++;
+              break;
+
+            // Arithmetic
+            case 'ADD': case 'ADI': case 'ADC': case 'ADCI':
+              analysis.arithmetic.add++;
+              break;
+            case 'SD': case 'SDI': case 'SDB': case 'SDBI':
+            case 'SM': case 'SMI': case 'SMB': case 'SMBI':
+              analysis.arithmetic.subtract++;
+              break;
+            case 'AND': case 'ANI': case 'OR': case 'ORI': case 'XOR': case 'XRI':
+              analysis.arithmetic.logic++;
+              break;
+            case 'SHL': case 'SHLC': case 'SHR': case 'SHRC': case 'RSHL': case 'RSHR':
+              analysis.arithmetic.shift++;
+              break;
+
+            // Interrupts
+            case 'RET':
+              analysis.interrupts.returns++;
+              analysis.interrupts.enabled = true;
+              break;
+            case 'DIS':
+              analysis.interrupts.disabled = true;
+              analysis.interrupts.returns++;
+              break;
+            case 'SAV': case 'MARK':
+              break;
+
+            // Register operations
+            case 'INC': case 'DEC':
+            case 'GLO': case 'GHI': case 'PLO': case 'PHI':
+            case 'SEX':
+              break;
+          }
+        }
+
+        // Generate summary text
+        let summaryText = '═══════════════════════════════════════════════════════════\n';
+        summaryText += '                    PROGRAM ANALYSIS SUMMARY\n';
+        summaryText += '═══════════════════════════════════════════════════════════\n\n';
+
+        // Memory usage
+        summaryText += '▶ MEMORY USAGE\n';
+        summaryText += '─────────────────────────────────────────────────────────────\n';
+        if (analysis.startAddr !== null) {
+          summaryText += `  Start Address:    $${analysis.startAddr.toString(16).toUpperCase().padStart(4, '0')}\n`;
+          summaryText += `  End Address:      $${analysis.endAddr.toString(16).toUpperCase().padStart(4, '0')}\n`;
+        }
+        summaryText += `  Total Bytes:      ${analysis.totalBytes} bytes\n`;
+        summaryText += `  Code Bytes:       ${analysis.totalBytes - analysis.dataBytes} bytes\n`;
+        summaryText += `  Data Bytes:       ${analysis.dataBytes} bytes\n`;
+        summaryText += `  Instructions:     ${analysis.instructionCount}\n\n`;
+
+        // Labels/Subroutines
+        if (analysis.labels.length > 0) {
+          summaryText += '▶ LABELS/ENTRY POINTS\n';
+          summaryText += '─────────────────────────────────────────────────────────────\n';
+          for (const label of analysis.labels) {
+            const addr = symbols[label];
+            summaryText += `  ${label.padEnd(16)} @ $${addr.toString(16).toUpperCase().padStart(4, '0')}\n`;
+          }
+          summaryText += '\n';
+        }
+
+        // Register usage
+        summaryText += '▶ REGISTER USAGE\n';
+        summaryText += '─────────────────────────────────────────────────────────────\n';
+        if (analysis.registersUsed.size > 0) {
+          const regs = Array.from(analysis.registersUsed).sort((a,b) => a-b);
+          summaryText += `  Registers Used:   ${regs.map(r => 'R' + r.toString(16).toUpperCase()).join(', ')}\n`;
+        } else {
+          summaryText += '  No explicit register references detected\n';
+        }
+        summaryText += '\n';
+
+        // I/O Operations
+        summaryText += '▶ I/O OPERATIONS\n';
+        summaryText += '─────────────────────────────────────────────────────────────\n';
+        if (analysis.ioOperations.inputs.length > 0 || analysis.ioOperations.outputs.length > 0) {
+          if (analysis.ioOperations.inputs.length > 0) {
+            const uniqueInputs = [...new Set(analysis.ioOperations.inputs)].sort();
+            summaryText += `  Input Ports:      ${uniqueInputs.join(', ')} (${analysis.ioOperations.inputs.length} operations)\n`;
+          }
+          if (analysis.ioOperations.outputs.length > 0) {
+            const uniqueOutputs = [...new Set(analysis.ioOperations.outputs)].sort();
+            summaryText += `  Output Ports:     ${uniqueOutputs.join(', ')} (${analysis.ioOperations.outputs.length} operations)\n`;
+          }
+        } else {
+          summaryText += '  No I/O operations detected\n';
+        }
+        summaryText += '\n';
+
+        // Program flow
+        summaryText += '▶ PROGRAM FLOW\n';
+        summaryText += '─────────────────────────────────────────────────────────────\n';
+        summaryText += `  Conditional Branches:   ${analysis.branches.conditional}\n`;
+        summaryText += `  Unconditional Branches: ${analysis.branches.unconditional}\n`;
+        summaryText += `  Short Branches:         ${analysis.branches.shortBranches}\n`;
+        summaryText += `  Long Branches:          ${analysis.branches.longBranches}\n`;
+        if (analysis.loops.length > 0) {
+          summaryText += `  Detected Loops:         ${analysis.loops.length}\n`;
+          for (const loop of analysis.loops.slice(0, 5)) {
+            summaryText += `    • ${loop.type} at $${loop.from.toString(16).toUpperCase().padStart(4, '0')} → $${loop.to.toString(16).toUpperCase().padStart(4, '0')}\n`;
+          }
+          if (analysis.loops.length > 5) {
+            summaryText += `    ... and ${analysis.loops.length - 5} more\n`;
+          }
+        }
+        summaryText += '\n';
+
+        // Operations summary
+        summaryText += '▶ OPERATIONS SUMMARY\n';
+        summaryText += '─────────────────────────────────────────────────────────────\n';
+        summaryText += `  Memory Loads:     ${analysis.memoryAccess.loads}\n`;
+        summaryText += `  Memory Stores:    ${analysis.memoryAccess.stores}\n`;
+        summaryText += `  Additions:        ${analysis.arithmetic.add}\n`;
+        summaryText += `  Subtractions:     ${analysis.arithmetic.subtract}\n`;
+        summaryText += `  Logic Ops:        ${analysis.arithmetic.logic}\n`;
+        summaryText += `  Shift Ops:        ${analysis.arithmetic.shift}\n`;
+        summaryText += '\n';
+
+        // Special notes
+        summaryText += '▶ NOTES\n';
+        summaryText += '─────────────────────────────────────────────────────────────\n';
+        const notes = [];
+        if (analysis.hasIdle) {
+          notes.push('• Program contains IDL instruction (CPU will halt/wait)');
+        }
+        if (analysis.interrupts.returns > 0) {
+          notes.push(`• Contains ${analysis.interrupts.returns} interrupt return(s) (RET/DIS)`);
+        }
+        if (analysis.loops.length > 0) {
+          notes.push(`• Contains ${analysis.loops.length} loop structure(s)`);
+        }
+        if (analysis.ioOperations.inputs.length > 0 || analysis.ioOperations.outputs.length > 0) {
+          notes.push('• Program performs hardware I/O');
+        }
+        if (analysis.branches.longBranches > 0) {
+          notes.push('• Uses long branches (code spans multiple pages)');
+        }
+        if (notes.length === 0) {
+          notes.push('• No special characteristics detected');
+        }
+        summaryText += notes.join('\n') + '\n';
+
+        setSummary(summaryText);
+        setShowSummary(true);
+      };
+
+      // Save source code to file
+      const saveSourceCode = () => {
+        const content = mode === 'assembler' ? sourceCode : machineCode;
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 100);
+      };
+
+      // Load source code from file
+      const loadSourceCode = (event) => {
+        const file = event.target.files[0];
+        if (file) {
+          setFileName(file.name);
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            if (mode === 'assembler') {
+              setSourceCode(e.target.result);
+            } else {
+              setMachineCode(e.target.result);
+            }
+          };
+          reader.readAsText(file);
+        }
+        // Reset input so same file can be loaded again
+        event.target.value = '';
+      };
+
+      // Trigger file input click
+      const openFileDialog = () => {
+        fileInputRef.current.click();
+      };
+
+      // Parse a number (hex with $ or 0x prefix, or decimal)
+      const parseNumber = (str) => {
+        if (!str) return null;
+        str = str.trim().toUpperCase();
+        
+        if (str.startsWith('#')) str = str.substring(1);
+        
+        if (str.startsWith('$')) {
+          const val = parseInt(str.substring(1), 16);
+          return isNaN(val) ? null : val;
+        }
+        if (str.startsWith('0X')) {
+          const val = parseInt(str.substring(2), 16);
+          return isNaN(val) ? null : val;
+        }
+        if (str.endsWith('H')) {
+          const val = parseInt(str.substring(0, str.length - 1), 16);
+          return isNaN(val) ? null : val;
+        }
+        const val = parseInt(str, 10);
+        return isNaN(val) ? null : val;
+      };
+
+      // Parse register (R0-RF or 0-F)
+      const parseRegister = (str) => {
+        if (!str) return null;
+        str = str.trim().toUpperCase();
+        
+        if (str.startsWith('R')) {
+          str = str.substring(1);
+        }
+        
+        const val = parseInt(str, 16);
+        if (isNaN(val) || val < 0 || val > 15) return null;
+        return val;
+      };
+
+      // First pass: collect labels and calculate addresses
+      const firstPass = (lines) => {
+        const symbols = {};
+        const errors = [];
+        let address = startAddress;
+
+        lines.forEach((line, lineNum) => {
+          let code = line.split(';')[0].trim();
+          if (!code) return;
+
+          const labelMatch = code.match(/^([A-Z_][A-Z0-9_]*)\s*:/i);
+          if (labelMatch) {
+            const label = labelMatch[1].toUpperCase();
+            if (symbols[label] !== undefined) {
+              errors.push({ line: lineNum + 1, message: `Duplicate label: ${label}` });
+            } else {
+              symbols[label] = address;
+            }
+            code = code.substring(labelMatch[0].length).trim();
+          }
+
+          if (!code) return;
+
+          const parts = code.split(/\s+/);
+          const mnemonic = parts[0].toUpperCase();
+          const operand = parts.slice(1).join(' ').trim();
+
+          if (mnemonic === 'ORG') {
+            const val = parseNumber(operand);
+            if (val !== null) {
+              address = val;
+            }
+          } else if (mnemonic === 'EQU') {
+            // handled differently
+          } else if (mnemonic === 'DB') {
+            const bytes = operand.split(',');
+            address += bytes.length;
+          } else if (mnemonic === 'DW') {
+            const words = operand.split(',');
+            address += words.length * 2;
+          } else if (mnemonic === 'END') {
+            // End of assembly
+          } else if (INSTRUCTIONS[mnemonic]) {
+            const instr = INSTRUCTIONS[mnemonic];
+            switch (instr.type) {
+              case 'none':
+              case 'reg':
+              case 'io':
+                address += 1;
+                break;
+              case 'imm':
+              case 'short_branch':
+                address += 2;
+                break;
+              case 'long_branch':
+                address += 3;
+                break;
+            }
+          } else if (mnemonic) {
+            errors.push({ line: lineNum + 1, message: `Unknown instruction: ${mnemonic}` });
+          }
+        });
+
+        return { symbols, errors };
+      };
+
+      // Second pass: generate machine code
+      const secondPass = (lines, symbols) => {
+        const output = [];
+        const errors = [];
+        let address = startAddress;
+        let ended = false;
+
+        lines.forEach((line, lineNum) => {
+          if (ended) return;
+
+          const originalLine = line;
+          let code = line.split(';')[0].trim();
+          
+          if (!code) {
+            output.push({ line: lineNum + 1, address: null, bytes: [], source: originalLine, label: null });
+            return;
+          }
+
+          let label = null;
+          const labelMatch = code.match(/^([A-Z_][A-Z0-9_]*)\s*:/i);
+          if (labelMatch) {
+            label = labelMatch[1].toUpperCase();
+            code = code.substring(labelMatch[0].length).trim();
+          }
+
+          if (!code) {
+            output.push({ line: lineNum + 1, address, bytes: [], source: originalLine, label });
+            return;
+          }
+
+          const parts = code.split(/\s+/);
+          const mnemonic = parts[0].toUpperCase();
+          const operand = parts.slice(1).join(' ').trim();
+
+          if (mnemonic === 'ORG') {
+            const val = parseNumber(operand);
+            if (val !== null) {
+              address = val;
+              output.push({ line: lineNum + 1, address, bytes: [], source: originalLine, label, directive: true });
+            } else {
+              errors.push({ line: lineNum + 1, message: `Invalid ORG value: ${operand}` });
+            }
+            return;
+          }
+
+          if (mnemonic === 'END') {
+            ended = true;
+            output.push({ line: lineNum + 1, address: null, bytes: [], source: originalLine, label, directive: true });
+            return;
+          }
+
+          if (mnemonic === 'EQU') {
+            output.push({ line: lineNum + 1, address: null, bytes: [], source: originalLine, label, directive: true });
+            return;
+          }
+
+          if (mnemonic === 'DB') {
+            const bytes = [];
+            const values = operand.split(',');
+            for (const v of values) {
+              const val = parseNumber(v.trim());
+              if (val !== null && val >= 0 && val <= 255) {
+                bytes.push(val);
+              } else {
+                errors.push({ line: lineNum + 1, message: `Invalid byte value: ${v}` });
+              }
+            }
+            output.push({ line: lineNum + 1, address, bytes, source: originalLine, label });
+            address += bytes.length;
+            return;
+          }
+
+          if (mnemonic === 'DW') {
+            const bytes = [];
+            const values = operand.split(',');
+            for (const v of values) {
+              let val = parseNumber(v.trim());
+              if (val === null) {
+                const lbl = v.trim().toUpperCase();
+                if (symbols[lbl] !== undefined) {
+                  val = symbols[lbl];
+                }
+              }
+              if (val !== null && val >= 0 && val <= 65535) {
+                bytes.push((val >> 8) & 0xFF);
+                bytes.push(val & 0xFF);
+              } else {
+                errors.push({ line: lineNum + 1, message: `Invalid word value: ${v}` });
+              }
+            }
+            output.push({ line: lineNum + 1, address, bytes, source: originalLine, label });
+            address += bytes.length;
+            return;
+          }
+
+          const instr = INSTRUCTIONS[mnemonic];
+          if (!instr) {
+            errors.push({ line: lineNum + 1, message: `Unknown instruction: ${mnemonic}` });
+            return;
+          }
+
+          const bytes = [];
+          let instrAddress = address;
+
+          switch (instr.type) {
+            case 'none':
+              bytes.push(instr.opcode);
+              address += 1;
+              break;
+
+            case 'reg': {
+              const reg = parseRegister(operand);
+              if (reg === null) {
+                errors.push({ line: lineNum + 1, message: `Invalid register: ${operand}` });
+              } else if (instr.min !== undefined && reg < instr.min) {
+                errors.push({ line: lineNum + 1, message: `Register must be ${instr.min}-F for ${mnemonic}` });
+              } else {
+                bytes.push(instr.opcode | reg);
+              }
+              address += 1;
+              break;
+            }
+
+            case 'io': {
+              const port = parseNumber(operand);
+              if (port === null || port < instr.min || port > instr.max) {
+                errors.push({ line: lineNum + 1, message: `Invalid I/O port (must be ${instr.min}-${instr.max}): ${operand}` });
+              } else {
+                bytes.push(instr.opcode | port);
+              }
+              address += 1;
+              break;
+            }
+
+            case 'imm': {
+              let val = parseNumber(operand);
+              if (val === null) {
+                const hiMatch = operand.match(/^HIGH\s*\(\s*([A-Z_][A-Z0-9_]*)\s*\)$/i);
+                const loMatch = operand.match(/^LOW\s*\(\s*([A-Z_][A-Z0-9_]*)\s*\)$/i);
+                if (hiMatch && symbols[hiMatch[1].toUpperCase()] !== undefined) {
+                  val = (symbols[hiMatch[1].toUpperCase()] >> 8) & 0xFF;
+                } else if (loMatch && symbols[loMatch[1].toUpperCase()] !== undefined) {
+                  val = symbols[loMatch[1].toUpperCase()] & 0xFF;
+                }
+              }
+              if (val === null || val < 0 || val > 255) {
+                errors.push({ line: lineNum + 1, message: `Invalid immediate value: ${operand}` });
+                bytes.push(instr.opcode);
+                bytes.push(0);
+              } else {
+                bytes.push(instr.opcode);
+                bytes.push(val);
+              }
+              address += 2;
+              break;
+            }
+
+            case 'short_branch': {
+              let targetAddr = parseNumber(operand);
+              if (targetAddr === null) {
+                const lbl = operand.toUpperCase();
+                if (symbols[lbl] !== undefined) {
+                  targetAddr = symbols[lbl];
+                }
+              }
+              if (targetAddr === null) {
+                errors.push({ line: lineNum + 1, message: `Unknown label or invalid address: ${operand}` });
+                bytes.push(instr.opcode);
+                bytes.push(0);
+              } else {
+                const currentPage = (address + 2) & 0xFF00;
+                const targetPage = targetAddr & 0xFF00;
+                if (currentPage !== targetPage) {
+                  errors.push({ line: lineNum + 1, message: `Short branch target not on same page (use long branch)` });
+                }
+                bytes.push(instr.opcode);
+                bytes.push(targetAddr & 0xFF);
+              }
+              address += 2;
+              break;
+            }
+
+            case 'long_branch': {
+              let targetAddr = parseNumber(operand);
+              if (targetAddr === null) {
+                const lbl = operand.toUpperCase();
+                if (symbols[lbl] !== undefined) {
+                  targetAddr = symbols[lbl];
+                }
+              }
+              if (targetAddr === null) {
+                errors.push({ line: lineNum + 1, message: `Unknown label or invalid address: ${operand}` });
+                bytes.push(instr.opcode);
+                bytes.push(0);
+                bytes.push(0);
+              } else {
+                bytes.push(instr.opcode);
+                bytes.push((targetAddr >> 8) & 0xFF);
+                bytes.push(targetAddr & 0xFF);
+              }
+              address += 3;
+              break;
+            }
+          }
+
+          output.push({ line: lineNum + 1, address: instrAddress, bytes, source: originalLine, label });
+        });
+
+        return { output, errors };
+      };
+
+      // Assemble the code
+      const assemble = () => {
+        const lines = sourceCode.split('\n');
+        
+        const pass1 = firstPass(lines);
+        if (pass1.errors.length > 0) {
+          setAssembled({ lines: [], errors: pass1.errors, symbols: pass1.symbols });
+          return;
+        }
+
+        const pass2 = secondPass(lines, pass1.symbols);
+        const allErrors = [...pass1.errors, ...pass2.errors];
+        
+        setAssembled({ 
+          lines: pass2.output, 
+          errors: allErrors, 
+          symbols: pass1.symbols 
+        });
+      };
+
+      // Generate Intel HEX format
+      const toIntelHex = (assembledLines) => {
+        let hex = '';
+        const BYTES_PER_LINE = 16;
+        
+        // Collect all bytes with their addresses
+        let dataBlocks = [];
+        let currentBlock = null;
+        
+        for (const line of assembledLines) {
+          if (line.bytes.length > 0 && line.address !== null) {
+            if (currentBlock === null || line.address !== currentBlock.address + currentBlock.bytes.length) {
+              // Start a new block
+              if (currentBlock) dataBlocks.push(currentBlock);
+              currentBlock = { address: line.address, bytes: [...line.bytes] };
+            } else {
+              // Continue current block
+              currentBlock.bytes.push(...line.bytes);
+            }
+          }
+        }
+        if (currentBlock) dataBlocks.push(currentBlock);
+        
+        // Generate Intel HEX records
+        for (const block of dataBlocks) {
+          let addr = block.address;
+          let bytes = block.bytes;
+          let offset = 0;
+          
+          while (offset < bytes.length) {
+            const lineBytes = bytes.slice(offset, offset + BYTES_PER_LINE);
+            const byteCount = lineBytes.length;
+            const addrHigh = (addr >> 8) & 0xFF;
+            const addrLow = addr & 0xFF;
+            
+            // Calculate checksum
+            let sum = byteCount + addrHigh + addrLow + 0x00; // 0x00 = data record type
+            for (const b of lineBytes) {
+              sum += b;
+            }
+            const checksum = ((~sum) + 1) & 0xFF;
+            
+            // Format the record
+            let record = ':';
+            record += byteCount.toString(16).toUpperCase().padStart(2, '0');
+            record += addr.toString(16).toUpperCase().padStart(4, '0');
+            record += '00'; // Data record type
+            for (const b of lineBytes) {
+              record += b.toString(16).toUpperCase().padStart(2, '0');
+            }
+            record += checksum.toString(16).toUpperCase().padStart(2, '0');
+            
+            hex += record + '\n';
+            
+            addr += byteCount;
+            offset += BYTES_PER_LINE;
+          }
+        }
+        
+        // End of file record
+        hex += ':00000001FF\n';
+        
+        return hex;
+      };
+
+      // Export to text file
+      const exportToFile = () => {
+        let output = '; RCA 1802 Assembly Listing\n';
+        output += '; Generated by RCA 1802 Assembler\n\n';
+        
+        output += '; Symbol Table:\n';
+        for (const [name, addr] of Object.entries(assembled.symbols)) {
+          output += `; ${name.padEnd(16)} = $${addr.toString(16).toUpperCase().padStart(4, '0')}\n`;
+        }
+        output += '\n';
+
+        output += '; Addr  Bytes       Source\n';
+        output += '; ----  ----------  ------\n';
+        
+        for (const line of assembled.lines) {
+          const addrStr = line.address !== null 
+            ? line.address.toString(16).toUpperCase().padStart(4, '0') 
+            : '    ';
+          const bytesStr = line.bytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+          output += `  ${addrStr}  ${bytesStr.padEnd(12)}${line.source}\n`;
+        }
+
+        output += '\n\n; Intel HEX Output:\n';
+        output += toIntelHex(assembled.lines);
+
+        const blob = new Blob([output], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = '1802_program.txt';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 100);
+      };
+
+      useEffect(() => {
+        assemble();
+      }, [sourceCode]);
+
+      useEffect(() => {
+        disassemble();
+      }, [machineCode]);
+
+      return (
+        <div>
+          <div className="header">
+            <div>
+              <h1 className="title">RCA 1802 {mode === 'assembler' ? 'Assembler' : 'Disassembler'}</h1>
+              <div className="subtitle">COSMAC CDP1802 Machine Code Development Environment</div>
+            </div>
+            <div className="toolbar">
+              <div className="mode-toggle">
+                <button 
+                  className={`mode-btn ${mode === 'assembler' ? 'active' : ''}`}
+                  onClick={() => setMode('assembler')}
+                >
+                  Assembler
+                </button>
+                <button 
+                  className={`mode-btn ${mode === 'disassembler' ? 'active' : ''}`}
+                  onClick={() => setMode('disassembler')}
+                >
+                  Disassembler
+                </button>
+              </div>
+              <span className="toolbar-divider"></span>
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={loadSourceCode}
+                accept=".asm,.txt,.1802,.hex"
+                style={{ display: 'none' }}
+              />
+              <button className="btn" onClick={openFileDialog}>
+                Load
+              </button>
+              <input
+                type="text"
+                value={fileName}
+                onChange={(e) => setFileName(e.target.value)}
+                className="filename-input"
+                placeholder="filename.asm"
+              />
+              <button className="btn" onClick={saveSourceCode}>
+                Save
+              </button>
+              <span className="toolbar-divider"></span>
+              {mode === 'assembler' ? (
+                <>
+                  <span className={`status ${assembled.errors.length === 0 ? 'status-ok' : 'status-error'}`}>
+                    {assembled.errors.length === 0 
+                      ? `✓ Assembled (${Object.keys(assembled.symbols).length} symbols)`
+                      : `✗ ${assembled.errors.length} error(s)`
+                    }
+                  </span>
+                  <button className="btn" onClick={summarizeProgram} disabled={assembled.errors.length > 0}>
+                    Summarize
+                  </button>
+                  <button className="btn btn-primary" onClick={exportToFile} disabled={assembled.errors.length > 0}>
+                    Export HEX
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className={`status ${disassembled.errors.length === 0 ? 'status-ok' : 'status-error'}`}>
+                    {disassembled.errors.length === 0 
+                      ? `✓ Disassembled`
+                      : `✗ ${disassembled.errors.length} error(s)`
+                    }
+                  </span>
+                  <button className="btn" onClick={summarizeProgram}>
+                    Summarize
+                  </button>
+                  <button className="btn btn-primary" onClick={exportDisassembly}>
+                    Export ASM
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {mode === 'assembler' ? (
+            <div className="main-container">
+              <div className="panel">
+                <div className="panel-header">Source Code</div>
+                <div className="editor">
+                  <textarea
+                    value={sourceCode}
+                    onChange={(e) => setSourceCode(e.target.value)}
+                    spellCheck={false}
+                    placeholder="Enter your 1802 assembly code here..."
+                  />
+                </div>
+              </div>
+
+              <div className="panel">
+                <div className="panel-header">Assembly Output</div>
+                <div className="output">
+                  {assembled.lines.map((line, i) => (
+                    <div key={i} className="output-line">
+                      <span className="addr">
+                        {line.address !== null ? line.address.toString(16).toUpperCase().padStart(4, '0') : ''}
+                      </span>
+                      <span className="bytes">
+                        {line.bytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ')}
+                      </span>
+                      <span className="source">{line.source}</span>
+                    </div>
+                  ))}
+                </div>
+                
+                {assembled.errors.length > 0 && (
+                  <div className="error-panel">
+                    {assembled.errors.map((err, i) => (
+                      <div key={i} className="error">
+                        <span className="error-line">Line {err.line}:</span>
+                        {err.message}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                {Object.keys(assembled.symbols).length > 0 && (
+                  <div className="symbols-panel">
+                    <div style={{ color: '#666', fontSize: '11px', marginBottom: '5px', textTransform: 'uppercase' }}>
+                      Symbol Table
+                    </div>
+                    {Object.entries(assembled.symbols).map(([name, addr]) => (
+                      <span key={name} className="symbol">
+                        <span className="symbol-name">{name}</span>
+                        <span style={{ color: '#444' }}>=</span>
+                        <span className="symbol-value">${addr.toString(16).toUpperCase().padStart(4, '0')}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="main-container">
+              <div className="panel">
+                <div className="panel-header">Machine Code Input</div>
+                <div className="editor">
+                  <textarea
+                    value={machineCode}
+                    onChange={(e) => setMachineCode(e.target.value)}
+                    spellCheck={false}
+                    placeholder="Enter machine code: ADDR: BYTE BYTE BYTE ; comment"
+                  />
+                </div>
+              </div>
+
+              <div className="panel">
+                <div className="panel-header">Disassembly Output</div>
+                <div className="output">
+                  {disassembled.lines.map((line, i) => (
+                    <div key={i} className="output-line disasm-line">
+                      <span className="addr">
+                        {line.address !== null ? line.address.toString(16).toUpperCase().padStart(4, '0') : ''}
+                      </span>
+                      <span className="bytes">
+                        {line.bytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ')}
+                      </span>
+                      <span className="assembly">{line.assembly}</span>
+                    </div>
+                  ))}
+                </div>
+                
+                {disassembled.errors.length > 0 && (
+                  <div className="error-panel">
+                    {disassembled.errors.map((err, i) => (
+                      <div key={i} className="error">
+                        <span className="error-line">Line {err.line}:</span>
+                        {err.message}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Summary Modal */}
+          {showSummary && (
+            <div className="modal-overlay" onClick={() => setShowSummary(false)}>
+              <div className="modal" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-header">
+                  <h2>Program Analysis</h2>
+                  <button className="modal-close" onClick={() => setShowSummary(false)}>×</button>
+                </div>
+                <div className="modal-body">
+                  <pre className="summary-text">{summary}</pre>
+                </div>
+                <div className="modal-footer">
+                  <button className="btn" onClick={() => {
+                    navigator.clipboard.writeText(summary);
+                  }}>Copy to Clipboard</button>
+                  <button className="btn btn-primary" onClick={() => setShowSummary(false)}>Close</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<RCA1802Assembler />);
+  </script>
+</body>
+</html>
